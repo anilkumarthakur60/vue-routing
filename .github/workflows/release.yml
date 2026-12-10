@@ -43,8 +43,9 @@ jobs:
       contents: write # tags, releases and the release branch
       pull-requests: write # opens and updates the release PR
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      # For a package that is not at the repo root, release-please prefixes its outputs with the path.
+      release_created: ${{ steps.release.outputs['packages/vue-routing--release_created'] }}
+      tag_name: ${{ steps.release.outputs['packages/vue-routing--tag_name'] }}
     steps:
       - id: release
         uses: googleapis/release-please-action@v4
