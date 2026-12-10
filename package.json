@@ -17,15 +17,11 @@
     "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run test",
     "example:demo": "pnpm --filter example-demo dev",
     "build:demo": "pnpm --filter example-demo exec vite build --outDir=../../demo-dist --emptyOutDir && node examples/demo/scripts/check-page.mjs",
-    "changeset": "changeset",
-    "version-packages": "changeset version",
-    "release": "pnpm build && changeset publish",
     "docs:dev": "pnpm --filter docs dev",
     "docs:build": "pnpm --filter docs build",
     "docs:preview": "pnpm --filter docs preview"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.1.0",
     "@eslint/js": "^10.0.1",
     "@vue/eslint-config-prettier": "^10.2.0",
     "@vue/eslint-config-typescript": "^14.9.0",

@@ -1,43 +1,126 @@
 name: Release
 
-on:
-  push:
-    branches: [main]
+# Publishes the package to npm when a GitHub Release is published.
+#
+# How to release:
+#   1. Bump "version" in packages/vue-routing/package.json and merge it to main.
+#   2. Create a GitHub Release whose tag is that version with a "v" prefix (e.g. v0.2.0):
+#        gh release create v0.2.0 --generate-notes
+#      Mark it as a pre-release for versions like 0.2.0-beta.1 (published under the "next" dist-tag).
+#
+# Authentication uses npm trusted publishing (OIDC): no npm token is stored in this repository.
 
-# Only one release run at a time.
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to publish again (e.g. v0.2.0), if the automatic run failed'
+        required: true
 
 permissions:
-  contents: write # push version-bump commits / git tags
-  pull-requests: write # open the "Version Packages" PR
-  id-token: write # npm provenance (OIDC)
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  PACKAGE_DIR: packages/vue-routing
 
 jobs:
-  release:
+  publish:
+    name: Publish to npm
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@anil-labs/vue-routing
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Resolve tag
+        id: tag
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$TAG' is not a version tag like v1.2.3 or v1.2.3-beta.1"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
+      - name: Checkout ${{ steps.tag.outputs.tag }}
+        uses: actions/checkout@v4
         with:
-          node-version: lts/*
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
           cache: pnpm
           registry-url: https://registry.npmjs.org
 
-      - name: Install
+      # Trusted publishing needs npm 11.5.1 or newer.
+      - name: Update npm
+        run: npm install -g npm@latest
+
+      - name: Check version
+        env:
+          EXPECTED: ${{ steps.tag.outputs.version }}
+        run: |
+          NAME=$(node -p "require('./$PACKAGE_DIR/package.json').name")
+          VERSION=$(node -p "require('./$PACKAGE_DIR/package.json').version")
+          if [ "$VERSION" != "$EXPECTED" ]; then
+            echo "::error::package.json has version $VERSION but the release tag is v$EXPECTED. Bump the version on main first."
+            exit 1
+          fi
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "::error::$NAME@$VERSION is already on npm."
+            exit 1
+          fi
+          echo "Publishing $NAME@$VERSION"
+
+      - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # When changesets exist -> opens/updates a "Version Packages" PR.
-      # When that PR is merged (no changesets left) -> builds and publishes to npm.
-      - name: Create release PR or publish
-        uses: changesets/action@v1
-        with:
-          version: pnpm version-packages
-          publish: pnpm release
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Lint
+        run: pnpm lint
+
+      # pnpm pack runs prepack (build + copy README and LICENSE) and resolves
+      # catalog: versions and publishConfig; npm then publishes the tarball.
+      - name: Pack
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: |
+          mkdir -p ../../release
+          pnpm pack --pack-destination ../../release
+          tar -tzf ../../release/*.tgz
+
+      - name: Publish
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: 'true'
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          DIST_TAG=latest
+          if [[ "$VERSION" == *-* ]]; then DIST_TAG=next; fi
+          npm publish ./release/*.tgz --access public --provenance --tag "$DIST_TAG"
+
+      - name: Summary
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          echo "### Published @anil-labs/vue-routing@$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://www.npmjs.com/package/@anil-labs/vue-routing/v/$VERSION" >> "$GITHUB_STEP_SUMMARY"
