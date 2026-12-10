@@ -127,8 +127,15 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Check (lint, format, typecheck, test)
-        run: pnpm check
+      # Formatting is enforced on every PR by CI, so it is not a release gate.
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
 
       - name: Verify package
         run: pnpm verify:package
