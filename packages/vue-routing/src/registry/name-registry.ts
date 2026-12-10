@@ -12,7 +12,7 @@ export class NameRegistry {
   private readonly entries = new Map<string, NamedRouteEntry>()
 
   /**
-   * Register a name. A true collision (same name, different path) throws 
+   * Register a name. A true collision (same name, different path) throws
    * names must be unique. Re-registering the identical (name, path) pair
    * replaces the previous entry with a dev-time warning instead of throwing,
    * so route modules can survive re-evaluation (Vite SSR dev, HMR, tests

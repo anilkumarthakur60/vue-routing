@@ -111,7 +111,7 @@ export class RouterCore implements RouteDefinitionHost {
     const registered = this.registerRoute(transient, uri, component)
     registered.record.meta = { ...registered.record.meta, isView: true }
     if (props) {
-      // Merge route params with the static props (static wins on conflict) 
+      // Merge route params with the static props (static wins on conflict)
       // passing static props must not silently stop `{param}` segments from
       // reaching the component as props.
       ;(registered.record as { props?: unknown }).props = (route: {

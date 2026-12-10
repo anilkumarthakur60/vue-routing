@@ -206,7 +206,7 @@ export class RouteRegistrar {
    * it per segment via `options.parameters`.
    *
    * Registration is deferred (Laravel's `PendingResourceRegistration`): the
-   * returned builder's fluent methods  `.only()`, `.middleware()`, … 
+   * returned builder's fluent methods  `.only()`, `.middleware()`, …
    * genuinely apply. The routes are committed before the next registration or
    * router query.
    */

@@ -12,7 +12,7 @@ const models = useBoundModels<{ user: User }>()
     <h1>{{ models.user.name }}</h1>
     <div class="card">
       <p>
-        Resolved by <code>Route.bind('user', findUser)</code> during navigation  no fetching in the
+        Resolved by <code>Route.bind('user', findUser)</code> during navigation no fetching in the
         component.
       </p>
       <table>

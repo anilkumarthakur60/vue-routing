@@ -33,7 +33,7 @@ function pretty(value: unknown): string {
   </h1>
 
   <div class="card">
-    <p>This page reads everything from composables  no props, no fetching in the component.</p>
+    <p>This page reads everything from composables no props, no fetching in the component.</p>
     <table>
       <tbody>
         <tr>

@@ -11,7 +11,7 @@ import { navLog } from '../data/nav-log'
     <p>
       Registered inside the protected group but wrapped in
       <code>Route.withoutMiddleware(log).group(…)</code>. The <code>auth</code> middleware still ran
-      (you're logged in), but <code>log</code> was skipped  notice this navigation is
+      (you're logged in), but <code>log</code> was skipped notice this navigation is
       <b>absent</b> from the navigation log in the sidebar.
     </p>
     <p>
