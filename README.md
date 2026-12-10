@@ -16,11 +16,11 @@ Route.middleware(auth)
 
 This is a pnpm workspace monorepo:
 
-| Path                                             | What it is                                      |
-| ------------------------------------------------ | ----------------------------------------------- |
-| [`packages/vue-routing`](./packages/vue-routing) | The published library `@anil-labs/vue-routing`. |
-| [`examples/demo`](./examples/demo)               | Interactive demo SPA exercising every feature.  |
-| [`docs`](./docs)                                 | The VitePress documentation site.               |
+| Path                                                                                                      | What it is                                      |
+| --------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [`packages/vue-routing`](https://github.com/anilkumarthakur60/vue-routing/tree/main/packages/vue-routing) | The published library `@anil-labs/vue-routing`. |
+| [`examples/demo`](https://github.com/anilkumarthakur60/vue-routing/tree/main/examples/demo)               | Interactive demo SPA exercising every feature.  |
+| [`docs`](https://github.com/anilkumarthakur60/vue-routing/tree/main/docs)                                 | The VitePress documentation site.               |
 
 ## Install
 
@@ -170,7 +170,7 @@ handler).
 
 ## Demo
 
-A full interactive demo lives in [`examples/demo/`](./examples/demo) and
+A full interactive demo lives in [`examples/demo/`](https://github.com/anilkumarthakur60/vue-routing/tree/main/examples/demo) and
 exercises every feature layouts, middleware (auth/guest/log), redirects,
 optional & constrained params, resources, model binding with `missing()`, URL
 generation, the route table, and 404. It imports the package by its published
@@ -185,7 +185,7 @@ pnpm --filter example-demo preview      # preview the production build
 
 ## Documentation
 
-Full docs are built with VitePress in [`docs/`](./docs):
+Full docs are built with VitePress in [`docs/`](https://github.com/anilkumarthakur60/vue-routing/tree/main/docs):
 
 ```bash
 pnpm docs:dev      # serve docs locally
@@ -208,19 +208,26 @@ pnpm check         # lint + format:check + typecheck + test
 
 ## Continuous integration & releases
 
-GitHub Actions workflows live in [`.github/workflows`](./.github/workflows):
+GitHub Actions workflows live in [`.github/workflows`](https://github.com/anilkumarthakur60/vue-routing/tree/main/.github/workflows):
 
-| Workflow                                                | Trigger                 | What it does                                                                                                                                          |
-| ------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **CI** (`ci.yml`)                                       | push to `main`, PRs     | install, build, lint, format check, typecheck, test, build examples                                                                                   |
-| **Release** (`release.yml`)                             | push to `main`          | [Changesets](https://github.com/changesets/changesets): opens/updates the "Version Packages" PR and publishes to npm (with provenance) when it merges |
-| **Docs** (`docs.yml`)                                   | push touching `docs/**` | build VitePress and deploy to GitHub Pages                                                                                                            |
-| **Dependabot auto-merge** (`dependabot-auto-merge.yml`) | Dependabot PRs          | approve + auto-merge patch/minor bumps (majors stay manual)                                                                                           |
+| Workflow                                                | Trigger                 | What it does                                                                                                    |
+| ------------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **CI** (`ci.yml`)                                       | push to `main`, PRs     | build, lint, format check, typecheck, test (Node 22 and 24), package checks (publint, attw), build examples     |
+| **PR title** (`pr-title.yml`)                           | PRs                     | enforces Conventional Commit titles, which drive versioning                                                     |
+| **Release** (`release.yml`)                             | push to `main`          | keeps a release PR up to date; merging it tags, creates the GitHub Release and publishes to npm with provenance |
+| **Docs** (`docs.yml`)                                   | push touching `docs/**` | build VitePress and deploy to GitHub Pages                                                                      |
+| **Dependabot auto-merge** (`dependabot-auto-merge.yml`) | Dependabot PRs          | auto-merge patch/minor bumps once CI passes (majors stay manual)                                                |
 
-To release: add a changeset (`pnpm changeset`) alongside your change; the
-Release workflow versions and publishes when the "Version Packages" PR merges.
-Publishing requires the **`NPM_TOKEN`** repo secret; GitHub Pages needs
-Settings → Pages → Source: **GitHub Actions** (one-time setup).
+### Releasing
+
+Releases are fully automated with [release-please](https://github.com/googleapis/release-please). Merge PRs
+with [Conventional Commit](https://www.conventionalcommits.org) titles (`feat:`, `fix:`, ...); release-please
+maintains a `chore: release x.y.z` PR with the version bump and `CHANGELOG.md`. Merging it publishes
+`@anil-labs/vue-routing` to npm via trusted publishing, so no token is stored in the repository. See
+[CONTRIBUTING.md](https://github.com/anilkumarthakur60/vue-routing/blob/main/CONTRIBUTING.md) for the details
+and the one-time setup.
+
+GitHub Pages needs Settings → Pages → Source: **GitHub Actions** (one-time setup).
 
 ## License
 

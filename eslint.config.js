@@ -16,7 +16,6 @@ export default defineConfigWithVueTs(
       '**/coverage/**',
       '**/node_modules/**',
       '**/docs/**',
-      '**/.changeset/**',
       '**/scripts/**',
       '**/*.config.ts',
       'eslint.config.js',

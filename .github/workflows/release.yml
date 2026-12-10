@@ -1,43 +1,157 @@
 name: Release
 
+# Fully automated releases, driven by Conventional Commits on `main`.
+#
+#   1. Merge PRs whose titles follow Conventional Commits (feat:, fix:, ...).
+#   2. release-please keeps a "chore: release x.y.z" PR open with the version bump and
+#      CHANGELOG.md entry computed from those commits.
+#   3. Merging that PR creates the git tag + GitHub Release, and the `publish` job below
+#      publishes the package to npm.
+#
+# Publishing and release creation live in one workflow on purpose: releases created with
+# GITHUB_TOKEN do not trigger other workflows, so a separate `on: release` workflow would
+# never run.
+#
+# Authentication uses npm trusted publishing (OIDC): no npm token is stored in this repository.
+
 on:
   push:
     branches: [main]
-
-# Only one release run at a time.
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to publish again (e.g. v0.2.0), if a publish failed'
+        required: true
 
 permissions:
-  contents: write # push version-bump commits / git tags
-  pull-requests: write # open the "Version Packages" PR
-  id-token: write # npm provenance (OIDC)
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  PACKAGE_DIR: packages/vue-routing
 
 jobs:
-  release:
+  release-please:
+    name: Release PR
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # tags, releases and the release branch
+      pull-requests: write # opens and updates the release PR
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
+      - id: release
+        uses: googleapis/release-please-action@v4
         with:
-          node-version: lts/*
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    name: Publish to npm
+    needs: release-please
+    # Runs when a release was just created, or manually to retry a tag.
+    # `!cancelled()` lets it run even though release-please is skipped on manual runs.
+    if: >-
+      ${{ !cancelled() && (
+        needs.release-please.outputs.release_created == 'true' ||
+        github.event_name == 'workflow_dispatch'
+      ) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@anil-labs/vue-routing
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+
+    steps:
+      - name: Resolve tag
+        id: tag
+        env:
+          TAG: ${{ needs.release-please.outputs.tag_name || inputs.tag }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$TAG' is not a version tag like v1.2.3 or v1.2.3-beta.1"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout ${{ steps.tag.outputs.tag }}
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
           cache: pnpm
           registry-url: https://registry.npmjs.org
 
-      - name: Install
+      # Trusted publishing needs npm 11.5.1 or newer.
+      - name: Update npm
+        run: npm install -g npm@latest
+
+      - name: Check version
+        env:
+          EXPECTED: ${{ steps.tag.outputs.version }}
+        run: |
+          NAME=$(node -p "require('./$PACKAGE_DIR/package.json').name")
+          VERSION=$(node -p "require('./$PACKAGE_DIR/package.json').version")
+          if [ "$VERSION" != "$EXPECTED" ]; then
+            echo "::error::package.json has version $VERSION but the release tag is v$EXPECTED."
+            exit 1
+          fi
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "::error::$NAME@$VERSION is already on npm."
+            exit 1
+          fi
+          echo "Publishing $NAME@$VERSION"
+
+      - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # When changesets exist -> opens/updates a "Version Packages" PR.
-      # When that PR is merged (no changesets left) -> builds and publishes to npm.
-      - name: Create release PR or publish
-        uses: changesets/action@v1
-        with:
-          version: pnpm version-packages
-          publish: pnpm release
+      # The demo typechecks against the library's built types, so build before checking.
+      - name: Build
+        run: pnpm build
+
+      - name: Check (lint, format, typecheck, test)
+        run: pnpm check
+
+      - name: Verify package
+        run: pnpm verify:package
+
+      # pnpm pack runs prepack (build + copy README and LICENSE) and resolves
+      # catalog: versions and publishConfig; npm then publishes the tarball.
+      - name: Pack
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: |
+          mkdir -p ../../release
+          pnpm pack --pack-destination ../../release
+          tar -tzf ../../release/*.tgz
+
+      - name: Publish
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: 'true'
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          DIST_TAG=latest
+          if [[ "$VERSION" == *-* ]]; then DIST_TAG=next; fi
+          npm publish ./release/*.tgz --access public --provenance --tag "$DIST_TAG"
+
+      - name: Summary
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          echo "### Published @anil-labs/vue-routing@$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://www.npmjs.com/package/@anil-labs/vue-routing/v/$VERSION" >> "$GITHUB_STEP_SUMMARY"
