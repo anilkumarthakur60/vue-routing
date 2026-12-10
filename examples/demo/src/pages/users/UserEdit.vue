@@ -10,8 +10,7 @@ const models = useBoundModels<{ user: User }>()
   <h1>Edit user</h1>
   <div class="card">
     <p v-if="models.user">
-      Editing <b>{{ models.user.name }}</b
-      >, bound from <code>users/{user}/edit</code>.
+      Editing <b>{{ models.user.name }}</b>, bound from <code>users/{user}/edit</code>.
     </p>
     <p class="muted">Saving would POST to your API — outside this client router's scope.</p>
     <router-link :to="{ name: 'users.index' }">Back</router-link>

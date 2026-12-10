@@ -581,6 +581,7 @@ describe('default scrollBehavior (restores savedPosition)', () => {
   it('returns the saved position when present, otherwise top-left', () => {
     Route.view('home', Page).name('home')
     const router = createAppRouter({ routes: Route.getRoutes(), historyMode: 'memory' })
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- vue-router 4.x peers have no ScrollRestoration; replacement is still experimental
     const behavior = router.options.scrollBehavior
     expect(behavior?.(loc, loc, { left: 3, top: 120 })).toEqual({ left: 3, top: 120 })
     expect(behavior?.(loc, loc, null)).toEqual({ left: 0, top: 0 })

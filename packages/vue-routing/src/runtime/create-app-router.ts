@@ -58,6 +58,7 @@ export function createAppRouter(options: CreateAppRouterOptions): Router {
   const router = createRouter({
     history: HISTORY_FACTORIES[historyMode](base),
     routes: host === undefined ? routes : filterByDomain(routes, host),
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- vue-router 4.x peers have no ScrollRestoration; replacement is still experimental
     scrollBehavior,
   })
 

@@ -57,6 +57,7 @@ describe('createAppRouter — history modes', () => {
       historyMode: 'memory',
       scrollBehavior,
     })
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- vue-router 4.x peers have no ScrollRestoration; replacement is still experimental
     expect(router.options.scrollBehavior).toBe(scrollBehavior)
   })
 })
