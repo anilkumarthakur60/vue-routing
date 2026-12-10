@@ -8,6 +8,11 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - dependencies
+    # Keep Conventional Commits valid; `chore` is hidden from the changelog.
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
     groups:
       # Collapse low-risk bumps into a single PR each to reduce noise.
       production-minor-patch:
@@ -29,6 +34,8 @@ updates:
     labels:
       - dependencies
       - github-actions
+    commit-message:
+      prefix: ci
     groups:
       actions-minor-patch:
         update-types:

@@ -5,9 +5,19 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Static checks and builds: run once, on the newest LTS.
   ci:
+    name: Lint, typecheck, build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -21,6 +31,7 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # The demo typechecks against the library's built types, so build first.
       - name: Build
         run: pnpm build
 
@@ -36,5 +47,31 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Verify package (publint, are-the-types-wrong)
+        run: pnpm verify:package
+
       - name: Build examples
         run: pnpm --filter "example-*" -r build
+
+  # Tests on every Node version the dev toolchain supports.
+  test:
+    name: Test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm test

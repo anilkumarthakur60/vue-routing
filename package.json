@@ -19,19 +19,22 @@
     "build:demo": "pnpm --filter example-demo exec vite build --outDir=../../demo-dist --emptyOutDir && node examples/demo/scripts/check-page.mjs",
     "docs:dev": "pnpm --filter docs dev",
     "docs:build": "pnpm --filter docs build",
-    "docs:preview": "pnpm --filter docs preview"
+    "docs:preview": "pnpm --filter docs preview",
+    "verify:package": "pnpm --filter @anil-labs/vue-routing exec publint && pnpm --filter @anil-labs/vue-routing exec attw --pack . --profile node16"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@eslint/js": "^10.0.1",
     "@vue/eslint-config-prettier": "^10.2.0",
     "@vue/eslint-config-typescript": "^14.9.0",
     "eslint": "^10.16.0",
     "eslint-plugin-vue": "^10.13.0",
     "prettier": "^3.10.2",
+    "publint": "^0.3.25",
     "typescript-eslint": "^8.75.0"
   },
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22.18.0"
   },
   "packageManager": "pnpm@12.28.0"
 }

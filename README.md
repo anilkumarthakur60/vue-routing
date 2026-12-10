@@ -210,27 +210,22 @@ pnpm check         # lint + format:check + typecheck + test
 
 GitHub Actions workflows live in [`.github/workflows`](https://github.com/anilkumarthakur60/vue-routing/tree/main/.github/workflows):
 
-| Workflow                                                | Trigger                  | What it does                                                                                                                           |
-| ------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| **CI** (`ci.yml`)                                       | push to `main`, PRs      | install, build, lint, format check, typecheck, test, build examples                                                                    |
-| **Release** (`release.yml`)                             | GitHub Release published | checks the tag matches `package.json`, runs typecheck/tests/lint, builds and publishes to npm via trusted publishing (with provenance) |
-| **Docs** (`docs.yml`)                                   | push touching `docs/**`  | build VitePress and deploy to GitHub Pages                                                                                             |
-| **Dependabot auto-merge** (`dependabot-auto-merge.yml`) | Dependabot PRs           | approve + auto-merge patch/minor bumps (majors stay manual)                                                                            |
+| Workflow                                                | Trigger                 | What it does                                                                                                    |
+| ------------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **CI** (`ci.yml`)                                       | push to `main`, PRs     | build, lint, format check, typecheck, test (Node 22 and 24), package checks (publint, attw), build examples     |
+| **PR title** (`pr-title.yml`)                           | PRs                     | enforces Conventional Commit titles, which drive versioning                                                     |
+| **Release** (`release.yml`)                             | push to `main`          | keeps a release PR up to date; merging it tags, creates the GitHub Release and publishes to npm with provenance |
+| **Docs** (`docs.yml`)                                   | push touching `docs/**` | build VitePress and deploy to GitHub Pages                                                                      |
+| **Dependabot auto-merge** (`dependabot-auto-merge.yml`) | Dependabot PRs          | auto-merge patch/minor bumps once CI passes (majors stay manual)                                                |
 
 ### Releasing
 
-Releases are published to npm by the Release workflow when a GitHub Release is published. It uses npm trusted publishing, so no npm token is stored in the repository, and every version gets a provenance attestation.
-
-1. Bump `version` in `packages/vue-routing/package.json` in a pull request and merge it.
-2. Create a release whose tag is that version with a `v` prefix:
-
-   ```bash
-   gh release create v0.2.0 --generate-notes
-   ```
-
-   Mark it as a pre-release for versions like `0.2.0-beta.1`; those are published under the `next` tag.
-
-The workflow checks that the tag matches `package.json` and that the version isn't on npm yet. It then runs the typecheck, tests and lint, builds, and publishes. If a run fails, re-run it from **Actions → Release → Run workflow** with the same tag.
+Releases are fully automated with [release-please](https://github.com/googleapis/release-please). Merge PRs
+with [Conventional Commit](https://www.conventionalcommits.org) titles (`feat:`, `fix:`, ...); release-please
+maintains a `chore: release x.y.z` PR with the version bump and `CHANGELOG.md`. Merging it publishes
+`@anil-labs/vue-routing` to npm via trusted publishing, so no token is stored in the repository. See
+[CONTRIBUTING.md](https://github.com/anilkumarthakur60/vue-routing/blob/main/CONTRIBUTING.md) for the details
+and the one-time setup.
 
 GitHub Pages needs Settings → Pages → Source: **GitHub Actions** (one-time setup).
 

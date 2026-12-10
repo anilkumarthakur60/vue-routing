@@ -1,22 +1,26 @@
 name: Release
 
-# Publishes the package to npm when a GitHub Release is published.
+# Fully automated releases, driven by Conventional Commits on `main`.
 #
-# How to release:
-#   1. Bump "version" in packages/vue-routing/package.json and merge it to main.
-#   2. Create a GitHub Release whose tag is that version with a "v" prefix (e.g. v0.2.0):
-#        gh release create v0.2.0 --generate-notes
-#      Mark it as a pre-release for versions like 0.2.0-beta.1 (published under the "next" dist-tag).
+#   1. Merge PRs whose titles follow Conventional Commits (feat:, fix:, ...).
+#   2. release-please keeps a "chore: release x.y.z" PR open with the version bump and
+#      CHANGELOG.md entry computed from those commits.
+#   3. Merging that PR creates the git tag + GitHub Release, and the `publish` job below
+#      publishes the package to npm.
+#
+# Publishing and release creation live in one workflow on purpose: releases created with
+# GITHUB_TOKEN do not trigger other workflows, so a separate `on: release` workflow would
+# never run.
 #
 # Authentication uses npm trusted publishing (OIDC): no npm token is stored in this repository.
 
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing release tag to publish again (e.g. v0.2.0), if the automatic run failed'
+        description: 'Existing release tag to publish again (e.g. v0.2.0), if a publish failed'
         required: true
 
 permissions:
@@ -30,8 +34,34 @@ env:
   PACKAGE_DIR: packages/vue-routing
 
 jobs:
+  release-please:
+    name: Release PR
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # tags, releases and the release branch
+      pull-requests: write # opens and updates the release PR
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
   publish:
     name: Publish to npm
+    needs: release-please
+    # Runs when a release was just created, or manually to retry a tag.
+    # `!cancelled()` lets it run even though release-please is skipped on manual runs.
+    if: >-
+      ${{ !cancelled() && (
+        needs.release-please.outputs.release_created == 'true' ||
+        github.event_name == 'workflow_dispatch'
+      ) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -45,7 +75,7 @@ jobs:
       - name: Resolve tag
         id: tag
         env:
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          TAG: ${{ needs.release-please.outputs.tag_name || inputs.tag }}
         run: |
           if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::Tag '$TAG' is not a version tag like v1.2.3 or v1.2.3-beta.1"
@@ -80,7 +110,7 @@ jobs:
           NAME=$(node -p "require('./$PACKAGE_DIR/package.json').name")
           VERSION=$(node -p "require('./$PACKAGE_DIR/package.json').version")
           if [ "$VERSION" != "$EXPECTED" ]; then
-            echo "::error::package.json has version $VERSION but the release tag is v$EXPECTED. Bump the version on main first."
+            echo "::error::package.json has version $VERSION but the release tag is v$EXPECTED."
             exit 1
           fi
           if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
@@ -92,14 +122,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck
-        run: pnpm typecheck
+      # The demo typechecks against the library's built types, so build before checking.
+      - name: Build
+        run: pnpm build
 
-      - name: Test
-        run: pnpm test
+      - name: Check (lint, format, typecheck, test)
+        run: pnpm check
 
-      - name: Lint
-        run: pnpm lint
+      - name: Verify package
+        run: pnpm verify:package
 
       # pnpm pack runs prepack (build + copy README and LICENSE) and resolves
       # catalog: versions and publishConfig; npm then publishes the tarball.
