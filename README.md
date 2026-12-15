@@ -21,6 +21,7 @@ This is a pnpm workspace monorepo:
 | [`packages/vue-routing`](https://github.com/anilkumarthakur60/vue-routing/tree/main/packages/vue-routing) | The published library `@anil-labs/vue-routing`. |
 | [`examples/demo`](https://github.com/anilkumarthakur60/vue-routing/tree/main/examples/demo)               | Interactive demo SPA exercising every feature.  |
 | [`docs`](https://github.com/anilkumarthakur60/vue-routing/tree/main/docs)                                 | The VitePress documentation site.               |
+| [`vercel`](https://vue-routing-ruby.vercel.app/)                                                          | Vercel Live Demo.               |
 
 ## Install
 
