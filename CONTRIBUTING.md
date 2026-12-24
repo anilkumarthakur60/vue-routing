@@ -2,7 +2,7 @@
 
 ## Setup
 
-Requires Node 22.18+ and pnpm (the version is pinned by `packageManager`; use `corepack enable`).
+Requires Node 22.18+ and pnpm (the version is pinned by `packageManager`; install it with `npm i -g pnpm`).
 
 ```bash
 pnpm install
