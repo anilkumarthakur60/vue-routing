@@ -4,7 +4,7 @@ name: PR title
 # release-please reads those commits to decide the next version and write the changelog,
 # so titles must follow Conventional Commits (feat: ..., fix: ..., docs: ..., ...).
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:
