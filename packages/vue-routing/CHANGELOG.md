@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/anilkumarthakur60/vue-routing/compare/v0.2.0...v0.2.1) (2026-12-26)
+
+
+### Documentation
+
+* restore punctuation where em dashes were removed ([#41](https://github.com/anilkumarthakur60/vue-routing/issues/41)) ([b7b3970](https://github.com/anilkumarthakur60/vue-routing/commit/b7b39703ea782f117ff63cfb78c6c69b55965c2f))
+
 ## [0.2.0](https://github.com/anilkumarthakur60/vue-routing/compare/v0.1.1...v0.2.0) (2026-12-10)
 
 
