@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Demonstrates: Route.resource()  one call generates index/create/show/edit,
+// Demonstrates: Route.resource(). One call generates index/create/show/edit,
 // all sharing this component. Uses the useRouteName composable.
 import { computed } from 'vue'
 import { useRouteName } from '@anil-labs/vue-routing'

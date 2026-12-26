@@ -33,19 +33,19 @@ function pretty(value: unknown): string {
   </h1>
 
   <div class="card">
-    <p>This page reads everything from composables no props, no fetching in the component.</p>
+    <p>This page reads everything from composables: no props, no fetching in the component.</p>
     <table>
       <tbody>
         <tr>
           <th>useRouteName()</th>
           <td>
-            <code>{{ name ?? '' }}</code>
+            <code>{{ name ?? 'none' }}</code>
           </td>
         </tr>
         <tr>
           <th>useRouteAction()</th>
           <td>
-            <code>{{ action ?? '' }}</code>
+            <code>{{ action ?? 'none' }}</code>
           </td>
         </tr>
         <tr>
