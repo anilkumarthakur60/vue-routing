@@ -4,6 +4,9 @@ packages:
   - docs
 allowBuilds:
   esbuild: true
+overrides:
+  # vitepress 1.x pins vite 5, which no longer gets security fixes. Remove with vitepress 2.
+  vitepress>vite: ^6.4.6
 minimumReleaseAgeExclude:
   - '@typescript-eslint/eslint-plugin@8.76.0'
   - '@typescript-eslint/parser@8.76.0'
