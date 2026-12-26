@@ -217,7 +217,7 @@ GitHub Actions workflows live in [`.github/workflows`](https://github.com/anilku
 | **PR title** (`pr-title.yml`)                           | PRs                     | enforces Conventional Commit titles, which drive versioning                                                     |
 | **Release** (`release.yml`)                             | push to `main`          | keeps a release PR up to date; merging it tags, creates the GitHub Release and publishes to npm with provenance |
 | **Docs** (`docs.yml`)                                   | push touching `docs/**` | build VitePress and deploy to GitHub Pages                                                                      |
-| **Dependabot auto-merge** (`dependabot-auto-merge.yml`) | Dependabot PRs          | auto-merge patch/minor bumps once CI passes (majors stay manual)                                                |
+| **Dependabot auto-merge** (`dependabot-auto-merge.yml`) | Dependabot PRs          | auto-merge all bumps, including majors, once CI passes                                                          |
 
 ### Releasing
 

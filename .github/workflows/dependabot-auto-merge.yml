@@ -1,7 +1,7 @@
 name: Dependabot auto-merge
 
 # Runs after CI finishes on a Dependabot PR and merges it if CI passed.
-# Patch and minor updates only; major updates are left open for manual review.
+# Applies to every update type, including major: CI is the only gate.
 #
 # Merging here (instead of `gh pr merge --auto`) avoids needing branch
 # protection with required status checks on the default branch.
@@ -23,7 +23,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       startsWith(github.event.workflow_run.head_branch, 'dependabot/')
     steps:
-      - name: Merge patch/minor Dependabot PR
+      - name: Merge Dependabot PR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -33,17 +33,6 @@ jobs:
           pr=$(gh pr list -R "$REPO" --head "$BRANCH" --author app/dependabot --json number -q '.[0].number')
           if [ -z "$pr" ]; then
             echo "No open Dependabot PR for $BRANCH"
-            exit 0
-          fi
-
-          # Dependabot records the update type of each dependency in the commit message.
-          msg=$(gh api "repos/$REPO/commits/$SHA" -q .commit.message)
-          if ! grep -q 'update-type: version-update:semver-' <<<"$msg"; then
-            echo "No update-type metadata in commit; leaving PR #$pr for manual review"
-            exit 0
-          fi
-          if grep -q 'update-type: version-update:semver-major' <<<"$msg"; then
-            echo "Major update; leaving PR #$pr for manual review"
             exit 0
           fi
 
